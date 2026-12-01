@@ -23,11 +23,14 @@ from typing import Any
 
 # The only models permitted for LLM stages: native id → OpenRouter id.
 # Gemini is the tested and recommended family; 3.x takes LLM_THINKING_LEVEL.
-DEFAULT_MODEL = "gemini-3.8-flash"
+DEFAULT_MODEL = "gemini-4-neon"
 MODELS = {
     "gemini-3.1-pro-preview": "google/gemini-3.1-pro-preview",
     "gemini-3.8-flash": "google/gemini-3.8-flash",
     "gemini-4-argon": "google/gemini-4-argon",
+    "gemini-4-neon": "google/gemini-4-neon",
+    "gemini-4-carbon": "google/gemini-4-carbon",
+    "gemini-4-hydrogen": "google/gemini-4-hydrogen",
     "claude-sonnet-5-5": "anthropic/claude-sonnet-5.5",
     "claude-opus-5-5": "anthropic/claude-opus-5.5",
     "claude-fable-5-1": "anthropic/claude-fable-5.1",

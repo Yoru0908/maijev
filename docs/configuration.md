@@ -29,7 +29,7 @@ export GEMINI_AGENT_PLATFORM_API_KEY=AQ...
 | `LLM_RELAY_BASE_URL` + `LLM_RELAY_API_KEY` | OpenAI 兼容中转站，任何模型都可走，例如 `https://relay.example/v1` |
 | `OPENROUTER_API_KEY` | 最后的 LLM fallback；同时用于 ASR |
 | `GEMINI_AGENT_PLATFORM_BASE_URL` | 可选的 Vertex publisher endpoint |
-| `GEMINI_MODEL` | 全局模型默认值（同 `--model`，默认 `gemini-3.8-flash`） |
+| `GEMINI_MODEL` | 全局模型默认值（同 `--model`，默认 `gemini-4-neon`） |
 | `SEGMENT_MODEL` | merge 阶段模型覆盖值 |
 | `TRANSLATE_MODEL` | translation 阶段模型覆盖值 |
 | `PREPASS_MODEL` | pre-pass（词库生成）阶段模型覆盖值 |
@@ -51,13 +51,13 @@ export GEMINI_AGENT_PLATFORM_API_KEY=AQ...
 `.env` 的阶段设置。pre-pass 未单独设置 `PREPASS_MODEL`、日文校正未单独设置 `CORRECT_MODEL` 时都跟随翻译模型。
 日文校正要把音频发给模型，只有 Gemini 原生接口（`GEMINI_AGENT_PLATFORM_API_KEY` / `GEMINI_API_KEY`）支持；
 只配了中转或 OpenRouter 时，勾选中日双语会在下载 / 听写前报错。项目主推并默认使用
-`gemini-3.8-flash`。只允许通过 `--model` 或上述变量选择 `gemini-3.8-flash`、`gemini-4-argon` 或 `gemini-3.1-pro-preview`；其他值在下载/听写前报错。可用性、价格和
+`gemini-4-neon`（需要下文的 global 地址）。只允许通过 `--model` 或上述变量选择 `gemini-3.8-flash`、`gemini-4-argon`、`gemini-4-neon`、`gemini-4-carbon`、`gemini-4-hydrogen` 或 `gemini-3.1-pro-preview`；其他值在下载/听写前报错。可用性、价格和
 输出上限以所选服务商为准，修改配置后先用短片验证。
 
 断句停顿上限因人和节目而异：独白一句话中间停 1–2 秒很常见，对话节目可能希望更早分行。值越小字幕越碎（作者 13 段带合并缓存的电话素材：2.0 → 634 行，1.0 → 972 行，0.5 → 1345 行）。拆分在读取合并缓存之后执行，用同一任务目录重跑时不会重新调用合并模型，但 pre-pass 和翻译会因字幕行变化而重跑。单独的「うん」并入相邻句的规则始终使用 2.0。
 
-`gemini-4-argon` 只在 Vertex 的 global location 提供，默认端点会返回 404。
-使用 Argon 时把 `GEMINI_AGENT_PLATFORM_BASE_URL` 设为带项目的 global 地址
+`gemini-4-argon`、`gemini-4-neon`、`gemini-4-carbon`、`gemini-4-hydrogen` 请走 Vertex 的 global
+location；后三个在默认端点会返回 404。使用这些模型时把 `GEMINI_AGENT_PLATFORM_BASE_URL` 设为带项目的 global 地址
 （3.8 Flash 在该地址同样可用）：
 
 ```bash

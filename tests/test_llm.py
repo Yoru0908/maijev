@@ -94,8 +94,8 @@ def test_model_without_backend_fails_before_sending(sent):
     assert sent == []
 
 
-def test_default_model_is_gemini_3_8_flash():
-    assert llm.DEFAULT_MODEL == "gemini-3.8-flash"
+def test_default_model_is_gemini_4_neon():
+    assert llm.DEFAULT_MODEL == "gemini-4-neon"
 
 
 @pytest.mark.parametrize("model", llm.SUPPORTED_MODELS)

@@ -2,6 +2,11 @@
 
 每个用户能感觉到的改动都在这里记一条，并同步提高 `pyproject.toml` 的版本号。GUI 左上角的版本号点开就是这一页；报问题时请附上版本号（括号里是 git 提交号）。
 
+## 0.2.2 — 2026-12-02
+
+- 默认模型改为 `gemini-4-neon`（原 `gemini-3.8-flash`）。**升级后请确认**：用 Vertex key 时要把 `GEMINI_AGENT_PLATFORM_BASE_URL` 设为带项目的 global 地址（见 `docs/configuration.md`），否则返回 404；想继续用原默认模型，设 `GEMINI_MODEL=gemini-3.8-flash`。
+- 新增可选模型 Gemini 4 Neon / Carbon / Hydrogen。
+
 ## 0.2.1 — 2026-10-31
 
 - 压制（`flows.maijev.burn`）：按视频宽高自动选字幕样式——竖屏（如 1152×2048 的电话合成视频）用 `styles/yamakawa_ui_portrait.tpl`（字号约画面宽 5.4%、离底边约 5%），横屏和方形沿用原模板；`--template` 可手动指定。
