@@ -1,4 +1,4 @@
-"""MAI-Transcribe-2 client via OpenRouter's speech-to-text endpoint.
+"""MAI-Transcribe-2.5 client via OpenRouter's speech-to-text endpoint.
 
 POST https://openrouter.ai/api/v1/audio/transcriptions
 Body: base64 audio + verbose_json + word timestamps + Azure passthrough
@@ -21,7 +21,7 @@ from typing import Any
 from loguru import logger
 
 ENDPOINT = "https://openrouter.ai/api/v1/audio/transcriptions"
-MODEL = "microsoft/mai-transcribe-2"
+MODEL = "microsoft/mai-transcribe-2.5"
 MAX_RETRIES = 4
 
 # Optional domain terms for phraseList biasing. Keep the public default empty;
