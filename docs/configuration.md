@@ -98,7 +98,7 @@ ASR 本来就要 `OPENROUTER_API_KEY`，所以不配其他 key 时 Claude / GPT 
 这类 OpenRouter 模型名即可切换。prompt 与 JSON 契约按 Gemini 调过，换家
 需自行验证遵循度。
 
-Jev OCR 上下文（可选；仅 `--ocr-json` 时用到），两个后端任选其一：
+Jev OCR 上下文（可选；自动识别和外部 JSON 均可接入），两个后端任选其一：
 
 | 环境变量 | 用途 |
 |---|---|

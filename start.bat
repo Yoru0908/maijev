@@ -29,9 +29,9 @@ if exist .git (
     )
 )
 
-uv sync --extra gui -q || (
-    echo 依赖安装失败，见上方错误信息。
-    goto fail
+uv sync --extra gui --extra ocr -q || (
+    echo 本地 OCR 依赖安装失败，改用基础 GUI。
+    uv sync --extra gui -q || goto fail
 )
 
 curl -s -o nul %URL%/api/env && (
@@ -40,7 +40,7 @@ curl -s -o nul %URL%/api/env && (
 )
 start "" /b powershell -NoProfile -Command "for($i=0;$i -lt 30;$i++){try{Invoke-WebRequest -UseBasicParsing %URL%/api/env -TimeoutSec 1 | Out-Null; Start-Process '%URL%'; break}catch{Start-Sleep 1}}"
 echo maijev GUI 启动中，浏览器会自动打开。关闭本窗口即停止。
-uv run python -m flows.maijev.gui
+uv run --no-sync python -m flows.maijev.gui
 goto end
 
 :fail

@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Literal
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -41,6 +41,7 @@ sys.path.insert(0, str(ROOT))
 from flows.maijev.llm import (  # noqa: E402
     DEFAULT_MODEL, SUPPORTED_MODELS, check_audio_model, check_model, validate_model,
 )
+from flows.maijev.gui import ocr_models
 from flows.maijev.version import changelog, describe  # noqa: E402
 
 STATIC = Path(__file__).parent / "static"
@@ -55,7 +56,7 @@ MEDIA_EXT = {".mp4", ".mkv", ".mov", ".ts", ".m4a", ".mp3", ".wav", ".flac", ".a
 FILES = [
     "out_ja_zh.srt", "out_zh.srt", "out_llm_ja.srt", "out.srt", "glossary.md", "ja_corrections.json",
     "glossary_user.md", "glossary_effective.md", "timings.json", "source_meta.json",
-    "job.json", "gui.log",
+    "job.json", "gui.log", "ocr.json",
 ]
 
 app = FastAPI(title="maijev")
@@ -69,6 +70,7 @@ class JobRequest(BaseModel):
     bilingual: bool = False
     ocr_json: str | None = None
     extract_frames: bool = False
+    ocr_engine: Literal["api", "local", "frames"] = "frames"  # legacy jobs only extracted frames
     model: str | None = None
     segment_model: str | None = None
     translate_model: str | None = None
@@ -197,6 +199,12 @@ def _snapshot(wd: Path) -> dict:
 def _launch(wd: Path, req: JobRequest) -> None:
     if any(p.poll() is None for p in PROCS.values()):
         raise HTTPException(409, "another job is running")
+    if req.extract_frames and not req.ocr_json:
+        state = ocr_models.status()
+        if req.ocr_engine == "api" and not state["api"]:
+            raise HTTPException(400, "请配置 PADDLEOCR_TOKEN 并重启，或选择本地识别")
+        if req.ocr_engine == "local" and not state["ready"]:
+            raise HTTPException(400, "请先准备好本地 PaddleOCR 模型")
     if req.mode != "asr":
         try:
             for field in ("model", "segment_model", "translate_model"):
@@ -208,7 +216,7 @@ def _launch(wd: Path, req: JobRequest) -> None:
                 translation = (req.translate_model
                                or os.environ.get("TRANSLATE_MODEL") or fallback)
                 check_model(translation)
-                if req.prepass or req.ocr_json:
+                if req.prepass or req.ocr_json or (req.extract_frames and req.ocr_engine != "frames"):
                     check_model(os.environ.get("PREPASS_MODEL") or translation)
                 if req.bilingual:
                     check_audio_model(os.environ.get("CORRECT_MODEL") or translation)
@@ -240,6 +248,7 @@ def _launch(wd: Path, req: JobRequest) -> None:
         cmd += ["--max-gap", str(req.max_gap)]
 
     env = {**os.environ, "PYTHONUNBUFFERED": "1"}
+    env["MAIJEV_OCR_ENGINE"] = req.ocr_engine
     if req.thinking_level:
         env["LLM_THINKING_LEVEL"] = req.thinking_level
 
@@ -269,6 +278,18 @@ def _sse(payload: dict) -> str:
 @app.get("/")
 def index():
     return FileResponse(STATIC / "index.html")
+
+
+@app.get("/api/ocr/models")
+def ocr_status():
+    return ocr_models.status()
+
+
+@app.post("/api/ocr/models")
+def download_ocr(request: Request):
+    if request.headers.get("x-maijev-action") != "download":
+        raise HTTPException(400, "请从 maijev 页面下载模型")
+    return ocr_models.start()
 
 
 @app.get("/api/env")

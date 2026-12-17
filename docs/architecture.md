@@ -19,6 +19,7 @@ work_dir/
 ├── download/                 # 远程来源下载的视频（B 站播放器接口 / yt-dlp）
 ├── source_meta.json          # 来源平台 / ID / URL / cast 名单（远程来源时）
 ├── reference_frames/         # 稀疏代表帧 + manifest（--extract-frames，可选）
+├── ocr.json / ocr_cache/     # 按引擎和代表帧缓存的识别结果
 ├── jev_cache/                # Jev OCR 分类的 per-batch JSON 缓存（可选）
 ├── ocr_classification.json   # Jev 分类结果（可选）
 ├── ocr_context.txt           # Jev 筛选结果（调试观察用，可选）
@@ -258,6 +259,7 @@ maijev/
 │   ├── correct_prompt.md       # 日文校正 prompt
 │   ├── version.py              # 版本号（pyproject + git 提交号）与 CHANGELOG 解析
 │   ├── frames.py               # 稀疏代表帧抽取（OCR/JEV 用）
+│   ├── ocr.py                  # 本机 / 托管 PaddleOCR → observation JSON
 │   ├── jev.py                  # TypeSafe / Cloudflare Jev OCR 分类
 │   ├── llm.py                  # Vertex / AI Studio / OpenRouter client
 │   ├── source.py               # 远程来源下载（B 站播放器接口 / yt-dlp）+ TVer/Abema cast

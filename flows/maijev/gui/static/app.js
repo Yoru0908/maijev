@@ -137,11 +137,58 @@ $('#glossDel').onclick = async () => {
   } catch (e) { toast(e.message, 4000); }
 };
 
+/* ---------- PaddleOCR ---------- */
+let ocrState, ocrTimer;
+function renderOcr() {
+  const s = ocrState;
+  const engine = $('#ocrEngine');
+  const external = !!$('#ocr').value.trim();
+  $('#ocrPanel').hidden = !$('#frames').checked;
+  engine.disabled = external || !s;
+  const local = !external && engine.value === 'local';
+  const button = $('#ocrDownload');
+  button.hidden = !local || !s?.installed || s.ready || s.running;
+  button.textContent = s?.error ? '重试下载' : '下载本地模型（约 132 MiB）';
+  $('#ocrProgress').hidden = !local || !s?.running;
+  let msg;
+  if (external) msg = '本次使用外部 JSON，跳过自动识别。';
+  else if (!s) msg = '正在检查模型…';
+  else if (engine.value === 'frames') msg = '只保存代表帧，不调用 OCR。';
+  else if (!local) msg = s.api ? '已配置令牌。抽取的图片会上传到百度 AI Studio。'
+    : '请在 .env 填写 PADDLEOCR_TOKEN 并重启，或切换到本机识别。';
+  else if (!s.installed) msg = '请用启动脚本重启，或执行 uv sync --extra gui --extra ocr 后重启。';
+  else if (s.running) msg = s.count === s.total ? '正在加载并检查模型…'
+    : '正在准备检测和识别模型，已完成 ' + s.count + ' / ' + s.total + '。可以离开此页面。';
+  else msg = s.error || (s.ready ? '检测和识别模型已就绪。OCR 在本机运行。'
+    : '首次使用需下载检测和识别模型。画面在本机识别，无需令牌。');
+  $('#ocrStatus').textContent = msg;
+}
+async function updateOcr(download = false) {
+  clearTimeout(ocrTimer);
+  const button = $('#ocrDownload');
+  button.disabled = true;
+  try {
+    const state = await api('/api/ocr/models', download
+      ? { method: 'POST', headers: {'X-Maijev-Action': 'download'} } : {});
+    if (!ocrState && state.api) $('#ocrEngine').value = 'api';
+    ocrState = state;
+    renderOcr();
+    if (state.running) ocrTimer = setTimeout(updateOcr, 1500);
+  } catch (e) {
+    $('#ocrStatus').textContent = '无法获取模型状态，稍后自动重试。';
+    ocrTimer = setTimeout(updateOcr, 4000);
+  } finally { button.disabled = false; }
+}
+$('#ocrDownload').onclick = () => updateOcr(true);
+$('#ocrEngine').onchange = $('#frames').onchange = $('#ocr').oninput = renderOcr;
+updateOcr();
+
 /* ---------- new job form ---------- */
 $('#modes').onclick = (e) => {
   const b = e.target.closest('button'); if (!b) return;
   mode = b.dataset.mode;
   [...$('#modes').children].forEach((x) => x.classList.toggle('on', x === b));
+  $('#extractOnly').hidden = mode === 'zh';
   $('#zhOpts').style.display = mode === 'zh' ? '' : 'none';
 };
 $('#startBtn').onclick = async () => {
@@ -152,8 +199,9 @@ $('#startBtn').onclick = async () => {
     name: $('#name').value.trim() || null,
     prepass: $('#prepass').checked,
     bilingual: $('#bilingual').checked,
-    ocr_json: $('#ocr').value.trim() || null,
-    extract_frames: $('#frames').checked,
+    ocr_json: mode === 'zh' ? $('#ocr').value.trim() || null : null,
+    extract_frames: mode === 'zh' ? $('#frames').checked && !$('#ocr').value.trim() : $('#onlyFrames').checked,
+    ocr_engine: mode === 'zh' ? $('#ocrEngine').value : 'frames',
     segment_model: $('#segmentModel').value || null,
     translate_model: $('#translateModel').value || null,
     thinking_level: $('#thinking').value || null,
@@ -187,7 +235,7 @@ $('#jobs').onclick = (e) => { const li = e.target.closest('li[data-id]'); if (li
 function stageModel(s) {
   const job = s.job || {};
   const m = job.mode || (s.zh ? 'zh' : s.ja ? 'ja' : 'asr');
-  const wantGloss = m === 'zh' && (job.prepass !== false || job.ocr_json);
+  const wantGloss = m === 'zh' && (job.prepass !== false || job.ocr_json || job.extract_frames);
   const st = [
     { n: '01', t: '音频', done: s.audio, sub: s.audio ? 'audio.wav' : (s.running ? '下载 / 抽取中' : '') },
     { n: '02', t: 'ASR', done: s.asr, sub: s.chunks_total ? `${s.chunks_done}/${s.chunks_total} chunks` : '' },
@@ -221,7 +269,7 @@ function renderState(s) {
     loadGlossary(s.id);
   }
   const job = s.job || {};
-  $('.src', d).textContent = [job.input, job.model && `model=${job.model}`, job.segment_model && `合并=${job.segment_model}`, job.translate_model && `翻译=${job.translate_model}`, job.max_gap && `停顿≥${job.max_gap}s 分行`, job.glossary && `词库=${job.glossary}`, job.ocr_json && 'ocr', job.prepass && 'prepass', job.bilingual && '中日双语', job.version && `v${job.version}`].filter(Boolean).join('  ·  ');
+  $('.src', d).textContent = [job.input, job.model && `model=${job.model}`, job.segment_model && `合并=${job.segment_model}`, job.translate_model && `翻译=${job.translate_model}`, job.max_gap && `停顿≥${job.max_gap}s 分行`, job.glossary && `词库=${job.glossary}`, job.ocr_json && 'OCR JSON', job.extract_frames && ({local:'本地 OCR',api:'托管 OCR'}[job.ocr_engine] || '只抽帧'), job.prepass && 'prepass', job.bilingual && '中日双语', job.version && `v${job.version}`].filter(Boolean).join('  ·  ');
   $('.cancelBtn', d).disabled = !s.running;
   $('.rerunBtn', d).disabled = s.running || !job.input;
   $('.saveRerun', d).disabled = s.running || !job.input;
@@ -240,7 +288,7 @@ function renderState(s) {
   $('.facts', d).innerHTML = facts.map((f) => `<div class="fact">${f}</div>`).join('');
 
   const main = s.bilingual ? 'out_ja_zh.srt' : s.zh ? 'out_zh.srt' : s.ja ? 'out_llm_ja.srt' : s.asr ? 'out.srt' : null;
-  const fileLabels = {'out_ja_zh.srt': '中日双语 SRT', 'out_zh.srt': '中文 SRT', 'out_llm_ja.srt': '日文 SRT', 'out.srt': 'ASR 原始 SRT', 'glossary_effective.md': '合并后人工词库', 'ja_corrections.json': '日文校正记录'};
+  const fileLabels = {'ocr.json': '画面文字 JSON', 'out_ja_zh.srt': '中日双语 SRT', 'out_zh.srt': '中文 SRT', 'out_llm_ja.srt': '日文 SRT', 'out.srt': 'ASR 原始 SRT', 'glossary_effective.md': '合并后人工词库', 'ja_corrections.json': '日文校正记录'};
   $('.files', d).innerHTML = s.files.filter((f) => f.endsWith('.srt') || f in fileLabels || f === 'timings.json' || f === 'source_meta.json')
     .map((f) => `<a class="${f === main ? 'main' : ''}" href="/api/jobs/${s.id}/files/${f}?download=1">↓ ${fileLabels[f] || f}</a>`).join('');
   if (main && $('.srt', d).dataset.file !== main + s.mtime) {

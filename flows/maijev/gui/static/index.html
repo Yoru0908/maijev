@@ -177,11 +177,24 @@
         <div class="hint">不需要 OCR。用字幕全文归并人名/地名/节目名；人工词库与它冲突时以人工为准。</div>
         <label class="check"><input type="checkbox" id="bilingual"> 中日双语（Gemini 听音频校正日文）</label>
         <div class="hint">翻译前先让 Gemini 听音频改正听错的日文，日文、中文、双语字幕都用校正后的日文；每处修改记在 ja_corrections.json。多一次 Gemini 调用（1 小时音频约 11.5 万 token），需要 Gemini 原生接口。不勾只输出日文和中文字幕。</div>
-        <label>OCR JSON（可选）</label>
+        <label class="check"><input type="checkbox" id="frames"> 识别画面文字（PaddleOCR）</label>
+        <div class="hint">每两分钟抽取代表帧，为翻译补充人名、地名等线索。</div>
+        <div id="ocrPanel" hidden style="margin-top:8px;padding:12px;border:1px solid var(--line);border-radius:10px">
+          <select id="ocrEngine" aria-label="识别方式">
+            <option value="local">本机识别 · PP-OCRv6 medium</option>
+            <option value="api">托管 API · 百度 AI Studio</option>
+            <option value="frames">只抽帧，不识别</option>
+          </select>
+          <div id="ocrStatus" class="hint" role="status"></div>
+          <progress id="ocrProgress" aria-label="模型准备进度" hidden style="width:100%;margin-top:8px"></progress>
+          <button type="button" id="ocrDownload" hidden style="margin-top:8px">下载本地模型（约 132 MiB）</button>
+        </div>
+        <label>外部 OCR JSON（可选，填写后优先使用）</label>
         <input type="text" id="ocr" placeholder="外部 OCR 产出的 ocr.json 路径">
         <div class="hint" id="ocrHint"></div>
       </div>
-      <label class="check"><input type="checkbox" id="frames"> 抽取稀疏代表帧（供外部 OCR）</label>
+
+      <div id="extractOnly" hidden><label class="check"><input id="onlyFrames" type="checkbox"> 仅抽取代表帧（供外部 OCR）</label></div>
       <label>合并模型</label>
       <div class="row">
         <select id="segmentModel">

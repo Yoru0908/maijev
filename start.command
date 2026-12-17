@@ -19,7 +19,10 @@ if [ -d .git ] && command -v git >/dev/null; then
     git pull --ff-only -q || echo "（自动更新跳过：本地有改动或网络不通，继续用当前版本）"
 fi
 
-uv sync --extra gui -q || fail "依赖安装失败，见上方错误信息。"
+uv sync --extra gui --extra ocr -q || {
+    echo "本地 OCR 依赖安装失败，改用基础 GUI。"
+    uv sync --extra gui -q || fail "依赖安装失败，见上方错误信息。"
+}
 
 if curl -s -o /dev/null "$URL/api/env"; then
     open "$URL"
@@ -27,4 +30,4 @@ if curl -s -o /dev/null "$URL/api/env"; then
 fi
 (for _ in $(seq 30); do curl -s -o /dev/null "$URL/api/env" && exec open "$URL"; sleep 1; done) &
 echo "maijev GUI 启动中，浏览器会自动打开。关闭本窗口即停止。"
-exec uv run python -m flows.maijev.gui
+exec uv run --no-sync python -m flows.maijev.gui

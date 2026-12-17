@@ -74,8 +74,13 @@ TVer / Abema 来源还会额外抓取出演者（cast）元数据，作为**权�
 批次注入的是同一份词库，而不是各自猜测写法。字幕合并（merge）阶段不接收 OCR
 内容。`PREPASS_PROMPT_PATH` 可以换成仓库外的私有 pre-pass prompt。
 
-OCR 本身不在本仓库实现：`--extract-frames` 只负责抽帧，OCR 由你自己的工具
-完成，结果经 `--ocr-json` 传回。
+`--extract-frames` 抽帧后自动用 PaddleOCR 识别，结果写入 `ocr.json` 再进入上面
+的流程。引擎按顺序选用：设置了 `PADDLEOCR_TOKEN`（[AI Studio 访问令牌](https://aistudio.baidu.com/account/accessToken)）
+就用托管接口；装了本地识别（`uv sync --extra ocr`，启动脚本默认安装；第一次运行
+下载约 130MB 模型）就在本机跑；两者都没有时只抽帧、跳过识别。同时给了
+`--ocr-json` 时以它为准。每帧的识别结果缓存在 `ocr_cache/`，重跑不会重复调用。
+
+GUI 可手动指定托管、本机或只抽帧。CLI 可用环境变量 `MAIJEV_OCR_ENGINE=api|local|frames|auto`，默认 auto。托管模式上传代表帧，本机模式不会自动切换到托管。模型下载到 `~/.paddlex/official_models/`，可用 `PADDLE_PDX_CACHE_HOME` 更改缓存根目录。默认下载源 BOS，可通过 `PADDLE_PDX_MODEL_SOURCE` 覆盖。下载期间请保持 GUI 服务运行，浏览器可以刷新。下载失败后可以重试。
 
 ### 稀疏代表帧抽取
 
@@ -103,7 +108,7 @@ runs/example/reference_frames/
 └── frames_manifest.json       # 帧时间戳和路径清单
 ```
 
-这些代表帧可以送给外部 OCR 工具，再把 OCR 结果通过 `--ocr-json` 传回——有
+也可以把这些代表帧交给你自己的 OCR 工具，再把结果通过 `--ocr-json` 传回——有
 Jev 凭据（TypeSafe 或 Cloudflare）会先经 Jev 分类筛选，没有则原文直进 pre-pass。
 
 输入支持以下三种 JSON 形状：

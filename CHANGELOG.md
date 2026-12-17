@@ -2,6 +2,12 @@
 
 每个用户能感觉到的改动都在这里记一条，并同步提高 `pyproject.toml` 的版本号。GUI 左上角的版本号点开就是这一页；报问题时请附上版本号（括号里是 git 提交号）。
 
+## 0.2.3 — 2026-12-18
+
+- 新建任务可选 PaddleOCR 托管 API、本地 CPU 识别或只抽帧。可在网页下载、检查本地 PP-OCRv6 medium 模型，进度随刷新保留。
+- 自动识别结果可下载为 ocr.json，按引擎和帧缓存。已有外部 JSON 优先，未勾选时不自动识别。
+- 启动脚本安装本地 OCR 依赖，安装失败时仍可使用基础 GUI 和托管 API。
+
 ## 0.2.2 — 2026-12-02
 
 - 默认模型改为 `gemini-4-neon`（原 `gemini-3.8-flash`）。**升级后请确认**：用 Vertex key 时要把 `GEMINI_AGENT_PLATFORM_BASE_URL` 设为带项目的 global 地址（见 `docs/configuration.md`），否则返回 404；想继续用原默认模型，设 `GEMINI_MODEL=gemini-3.8-flash`。

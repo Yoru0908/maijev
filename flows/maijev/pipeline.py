@@ -73,7 +73,7 @@ def run(
         check_model(resolve_model("SEGMENT_MODEL"))
         if translate:
             check_model(resolve_model("TRANSLATE_MODEL"))
-            if prepass or ocr_json:
+            if prepass or ocr_json or (extract_frames and os.getenv("MAIJEV_OCR_ENGINE") != "frames"):
                 check_model(os.environ.get("PREPASS_MODEL") or resolve_model("TRANSLATE_MODEL"))
         if bilingual:
             check_audio_model(correct_model())
@@ -162,6 +162,10 @@ def run(
         logger.info(
             f"Reference frames: {len(frames)} frames → {manifest_path}"
         )
+        if ocr_json is None and os.getenv("MAIJEV_OCR_ENGINE") != "frames":
+            from .ocr import recognize_frames
+
+            ocr_json = recognize_frames(frames, work_dir / "ocr.json")
     ocr_items: list = []
     jev_results: list | None = None
     if ocr_json is not None:
@@ -336,7 +340,8 @@ def main() -> None:
     parser.add_argument(
         "--extract-frames",
         action="store_true",
-        help="extract sparse reference frames for OCR/JEV context",
+        help="extract sparse reference frames and OCR them (PADDLEOCR_TOKEN or the "
+        "paddleocr package; skipped without either) for the Jev/pre-pass context",
     )
     parser.add_argument(
         "--ocr-json",
