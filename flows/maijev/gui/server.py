@@ -247,7 +247,7 @@ def _launch(wd: Path, req: JobRequest) -> None:
     if req.max_gap is not None and req.mode != "asr":
         cmd += ["--max-gap", str(req.max_gap)]
 
-    env = {**os.environ, "PYTHONUNBUFFERED": "1"}
+    env = {**os.environ, "PYTHONUNBUFFERED": "1", "PYTHONUTF8": "1"}
     env["MAIJEV_OCR_ENGINE"] = req.ocr_engine
     if req.thinking_level:
         env["LLM_THINKING_LEVEL"] = req.thinking_level
